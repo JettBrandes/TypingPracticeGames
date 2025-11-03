@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Rain Game - Stage Select</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to bottom, #87ceeb 0%, #f0f8ff 100%);
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  #gameArea {
+    position: relative;
+    width: 100%;
+    height: 90vh;
+    overflow: hidden;
+    border-bottom: 5px solid #333;
+  }
+
+  .word {
+    position: absolute;
+    font-size: 24px;
+    color: #222;
+    font-weight: bold;
+  }
+
+  #inputArea {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: #222;
+    color: white;
+    padding: 10px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #wordInput {
+    width: 60%;
+    font-size: 20px;
+    padding: 8px;
+    border: none;
+    border-radius: 5px;
+    outline: none;
+  }
+
+  #info {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: #111;
+    font-size: 18px;
+  }
+
+  #stageMsg, #gameOver, #startMenu {
+    position: absolute;
+    top: 40%;
+    width: 100%;
+    text-align: center;
+    font-size: 36px;
+    font-weight: bold;
+    color: red;
+    display: none;
+  }
+
+  #stageMsg {
+    color: green;
+  }
+
+  #startMenu {
+    display: block;
+    color: #222;
+  }
+
+  button, select {
+    font-size: 18px;
+    margin-top: 10px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 5px;
+    background: #333;
+    color: white;
+    cursor: pointer;
+  }
+
+  select {
+    background: white;
+    color: #111;
+    margin-left: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="gameArea">
+  <div id="info"></div>
+  <div id="stageMsg"></div>
+  <div id="gameOver">GAME OVER<br><button onclick="restartGame()">Restart</button></div>
+  <div id="startMenu">
+    <h1>Typing Rain Game</h1>
+    <p>Select starting stage:</p>
+    <select id="stageSelect"></select><br>
+    <button onclick="startGame()">Start</button>
+  </div>
+</div>
+
+<div id="inputArea" style="display:none;">
+  <input type="text" id="wordInput" placeholder="Type here..." autofocus />
+</div>
+
+<script>
+  const gameArea = document.getElementById("gameArea");
+  const info = document.getElementById("info");
+  const input = document.getElementById("wordInput");
+  const gameOverText = document.getElementById("gameOver");
+  const stageMsg = document.getElementById("stageMsg");
+  const startMenu = document.getElementById("startMenu");
+  const inputArea = document.getElementById("inputArea");
+  const stageSelect = document.getElementById("stageSelect");
+
+  // Fill stage select dropdown (1–10)
+  for (let i = 1; i <= 10; i++) {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = `Stage ${i}`;
+    stageSelect.appendChild(opt);
+  }
+
+  // Diverse word sets (roughly increasing complexity)
+  const stageWords = [
+    ["cat","dog","sun","car","cup","map","box","pen","toy","hat","jam","bus","egg","key","fan","bag","top","run","fox","bee"],
+    ["book","tree","milk","lamp","road","star","frog","fish","fire","leaf","rain","desk","shoe","door","bird","wolf","snow","moon","coin","boat"],
+    ["apple","grape","cloud","water","chair","grass","green","brown","snake","fruit","train","river","plate","heart","stone","bread","juice","clock","table","house"],
+    ["window","pencil","school","circle","orange","purple","silver","butter","flower","rocket","planet","bridge","bottle","garden","camera","mirror","engine","forest","people","basket"],
+    ["mountain","keyboard","picture","holiday","station","giraffe","teacher","diamond","penguin","monster","blanket","whisper","lightning","tornado","factory","machine","harvest","desert","village","journey"],
+    ["elephant","umbrella","triangle","medicine","calendar","vacation","computer","backpack","firework","volcano","library","airplane","marathon","sandwich","telescope","treasure","avalanche","language","ceremony","delivery"],
+    ["adventure","chemistry","explosion","astronomy","creature","hurricane","photograph","fantastic","delicious","backstage","butterfly","mountaineer","spaceship","laboratory","geography","continent","satellite","appetite","celebration","encyclopedia"],
+    ["dictionary","university","complicated","electricity","transmission","experiment","submarine","astronaut","revolution","construction","personality","reflection","mechanical","observation","population","restaurant","translation","connection","navigation","foundation"],
+    ["extraordinary","responsibility","architecture","communication","civilization","determination","relationship","appreciation","cooperation","announcement","entertainment","participation","presentation","organization","exaggeration","modification","conversation","transportation","classification","recommendation"],
+    ["internationalization","characterization","misinterpretation","unconstitutional","psychological","instrumentation","transformation","recommendation","organizational","disappointment","investigation","representation","implementation","identification","simplification","infrastructure","correspondence","reconfiguration","revolutionary","documentation"]
+  ];
+
+  let activeWords = [];
+  let score = 0;
+  let lives = 5;
+  let gameRunning = false;
+  let stage = 1;
+  let wordsThisStage = 0;
+  const wordsPerStage = 30;
+
+  let createInterval, updateInterval;
+
+  function startGame() {
+    stage = parseInt(stageSelect.value);
+    startMenu.style.display = "none";
+    inputArea.style.display = "flex";
+    score = 0;
+    lives = 5;
+    wordsThisStage = 0;
+    activeWords = [];
+    gameRunning = true;
+    updateInfo();
+    input.value = "";
+
+    createInterval = setInterval(() => createWord(), 1500);
+    updateInterval = setInterval(updateWords, 30);
+  }
+
+  function createWord() {
+    if (!gameRunning) return;
+    if (wordsThisStage >= wordsPerStage) return;
+
+    const wordList = stageWords[Math.min(stage - 1, stageWords.length - 1)];
+    const wordText = wordList[Math.floor(Math.random() * wordList.length)];
+    const wordEl = document.createElement("div");
+    wordEl.className = "word";
+    wordEl.textContent = wordText;
+
+    const startX = Math.random() * (window.innerWidth - 120);
+    wordEl.style.left = `${startX}px`;
+    wordEl.style.top = "0px";
+
+    gameArea.appendChild(wordEl);
+
+    const wordObj = {
+      el: wordEl,
+      text: wordText,
+      y: 0,
+      speed: 1 + Math.random() * (1 + stage * 0.5)
+    };
+
+    activeWords.push(wordObj);
+    wordsThisStage++;
+  }
+
+  function updateWords() {
+    if (!gameRunning) return;
+
+    activeWords.forEach((w, index) => {
+      w.y += w.speed;
+      w.el.style.top = w.y + "px";
+      if (w.y > window.innerHeight - 120) {
+        if (w.el.parentNode) gameArea.removeChild(w.el);
+        activeWords.splice(index, 1);
+        lives--;
+        updateInfo();
+        if (lives <= 0) endGame();
+      }
+    });
+
+    // Stage clear check
+    if (wordsThisStage >= wordsPerStage && activeWords.length === 0 && gameRunning) {
+      nextStage();
+    }
+  }
+
+  function updateInfo() {
+    info.textContent = `Stage: ${stage} | Score: ${score} | Lives: ${lives}`;
+  }
+
+  function endGame() {
+    gameRunning = false;
+    clearInterval(createInterval);
+    clearInterval(updateInterval);
+    gameOverText.style.display = "block";
+  }
+
+  function nextStage() {
+    gameRunning = false;
+    clearInterval(createInterval);
+    clearInterval(updateInterval);
+
+    if (stage >= 10) {
+      stageMsg.textContent = `🎉 Congratulations! You finished all 10 stages! 🎉`;
+      stageMsg.style.display = "block";
+      return;
+    }
+
+    stageMsg.textContent = `✅ Stage ${stage} Cleared! Get ready for Stage ${stage + 1}!`;
+    stageMsg.style.display = "block";
+
+    setTimeout(() => {
+      stage++;
+      wordsThisStage = 0;
+      stageMsg.style.display = "none";
+      updateInfo();
+      gameRunning = true;
+      createInterval = setInterval(() => createWord(), 1500);
+      updateInterval = setInterval(updateWords, 30);
+    }, 2500);
+  }
+
+  function restartGame() {
+    gameOverText.style.display = "none";
+    stageMsg.style.display = "none";
+    startMenu.style.display = "block";
+    inputArea.style.display = "none";
+    score = 0;
+    lives = 5;
+    activeWords.forEach(w => { if (w.el.parentNode) gameArea.removeChild(w.el); });
+    activeWords = [];
+    clearInterval(createInterval);
+    clearInterval(updateInterval);
+    updateInfo();
+  }
+
+  input.addEventListener("input", () => {
+    const typed = input.value.trim();
+    const matchIndex = activeWords.findIndex(w => w.text === typed);
+    if (matchIndex !== -1) {
+      if (activeWords[matchIndex].el.parentNode)
+        gameArea.removeChild(activeWords[matchIndex].el);
+      activeWords.splice(matchIndex, 1);
+      score++;
+      updateInfo();
+      input.value = "";
+    }
+  });
+</script>
+
+</body>
+</html>

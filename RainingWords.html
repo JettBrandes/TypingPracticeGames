@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Rain Game</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to bottom, #87ceeb 0%, #f0f8ff 100%);
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  #gameArea {
+    position: relative;
+    width: 100%;
+    height: 90vh;
+    overflow: hidden;
+    border-bottom: 5px solid #333;
+  }
+
+  .word {
+    position: absolute;
+    font-size: 24px;
+    color: #222;
+    font-weight: bold;
+  }
+
+  #inputArea {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: #222;
+    color: white;
+    padding: 10px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #wordInput {
+    width: 60%;
+    font-size: 20px;
+    padding: 8px;
+    border: none;
+    border-radius: 5px;
+    outline: none;
+  }
+
+  #info {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: #111;
+    font-size: 18px;
+  }
+
+  #gameOver {
+    position: absolute;
+    top: 40%;
+    width: 100%;
+    text-align: center;
+    font-size: 40px;
+    font-weight: bold;
+    color: red;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="gameArea">
+  <div id="info">Score: 0 | Lives: 5</div>
+  <div id="gameOver">GAME OVER<br><button onclick="restartGame()">Restart</button></div>
+</div>
+
+<div id="inputArea">
+  <input type="text" id="wordInput" placeholder="Type here..." autofocus />
+</div>
+
+<script>
+  const gameArea = document.getElementById("gameArea");
+  const info = document.getElementById("info");
+  const input = document.getElementById("wordInput");
+  const gameOverText = document.getElementById("gameOver");
+
+  const words = ["apple","banana","orange","grape","melon","peach","cloud","river","mountain","keyboard","javascript","ocean","forest","sky","flower"];
+  let activeWords = [];
+  let score = 0;
+  let lives = 5;
+  let gameRunning = true;
+
+  function createWord() {
+    if (!gameRunning) return;
+
+    const wordText = words[Math.floor(Math.random() * words.length)];
+    const wordEl = document.createElement("div");
+    wordEl.className = "word";
+    wordEl.textContent = wordText;
+
+    const startX = Math.random() * (window.innerWidth - 100);
+    wordEl.style.left = `${startX}px`;
+    wordEl.style.top = "0px";
+
+    gameArea.appendChild(wordEl);
+
+    const wordObj = {
+      el: wordEl,
+      text: wordText,
+      y: 0,
+      speed: 1 + Math.random() * 2
+    };
+
+    activeWords.push(wordObj);
+  }
+
+  function updateWords() {
+    if (!gameRunning) return;
+
+    activeWords.forEach((w, index) => {
+      w.y += w.speed;
+      w.el.style.top = w.y + "px";
+      if (w.y > window.innerHeight - 120) {
+        // Word hits the ground
+        gameArea.removeChild(w.el);
+        activeWords.splice(index, 1);
+        lives--;
+        updateInfo();
+        if (lives <= 0) endGame();
+      }
+    });
+  }
+
+  function updateInfo() {
+    info.textContent = `Score: ${score} | Lives: ${lives}`;
+  }
+
+  function endGame() {
+    gameRunning = false;
+    gameOverText.style.display = "block";
+  }
+
+  function restartGame() {
+    // Reset
+    gameOverText.style.display = "none";
+    score = 0;
+    lives = 5;
+    activeWords.forEach(w => gameArea.removeChild(w.el));
+    activeWords = [];
+    updateInfo();
+    gameRunning = true;
+  }
+
+  input.addEventListener("input", () => {
+    const typed = input.value.trim();
+    const matchIndex = activeWords.findIndex(w => w.text === typed);
+    if (matchIndex !== -1) {
+      // Remove matched word
+      gameArea.removeChild(activeWords[matchIndex].el);
+      activeWords.splice(matchIndex, 1);
+      score++;
+      updateInfo();
+      input.value = "";
+    }
+  });
+
+  setInterval(() => createWord(), 1500); // New word every 1.5s
+  setInterval(updateWords, 30); // Update position every 30ms
+</script>
+
+</body>
+</html>
